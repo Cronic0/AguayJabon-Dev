@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Punto de Venta - Agua y Jabón</title>
+    <link rel="icon" type="image/x-icon" href="img/favicon.ico">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #049393 0%, #037373 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #049393 0%, #037373 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            margin-top: 1rem;
+            font-weight: bold;
+        }
+
+        .status-indicator.connected {
+            background: #4caf50;
+        }
+
+        .status-indicator.disconnected {
+            background: #f44336;
+        }
+
+        .main-content {
+            padding: 2rem;
+        }
+
+        .machines-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .machine-section {
+            background: linear-gradient(135deg, #f8f9fa, #ffffff);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            border: 1px solid #e9ecef;
+            margin-bottom: 3rem;
+        }
+
+        .machine-section h3 {
+            color: #2c3e50;
+            border-bottom: 4px solid #049393;
+            padding-bottom: 1rem;
+            margin-bottom: 2rem;
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-align: center;
+            position: relative;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .machine-section h3::before {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, #049393, #037373);
+            border-radius: 2px;
+        }
+
+        .machine-section.washers h3 {
+            border-bottom-color: #28a745;
+        }
+
+        .machine-section.washers h3::before {
+            background: linear-gradient(90deg, #28a745, #20c997);
+        }
+
+        .machine-section.dryers h3 {
+            border-bottom-color: #fd7e14;
+        }
+
+        .machine-section.dryers h3::before {
+            background: linear-gradient(90deg, #fd7e14, #e55a4e);
+        }
+
+        /* Mejoras adicionales para la apariencia */
+        .header {
+            background: linear-gradient(135deg, #049393 0%, #037373 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .connection-status {
+            margin-top: 1rem;
+            padding: 0.8rem 1.5rem;
+            border-radius: 25px;
+            font-weight: 600;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .connection-status.connected {
+            background: rgba(40, 167, 69, 0.2);
+            color: #155724;
+            border: 2px solid rgba(40, 167, 69, 0.3);
+        }
+
+        .connection-status.disconnected {
+            background: rgba(220, 53, 69, 0.2);
+            color: #721c24;
+            border: 2px solid rgba(220, 53, 69, 0.3);
+        }
+
+        .section-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .machine-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.2rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            border: none;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .machine-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #049393, #037373);
+        }
+
+        .machine-card:hover {
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            transform: translateY(-5px);
+        }
+
+        .machine-card.available::before {
+            background: linear-gradient(90deg, #28a745, #20c997);
+        }
+
+        .machine-card.available {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fff9 100%);
+            border-left: 4px solid #28a745;
+        }
+
+        .machine-card.in-use::before {
+            background: linear-gradient(90deg, #ffc107, #fd7e14);
+        }
+
+        .machine-card.in-use {
+            background: linear-gradient(135deg, #ffffff 0%, #fffbf0 100%);
+            border-left: 4px solid #ffc107;
+            animation: pulse 3s infinite;
+        }
+
+        .machine-card.maintenance::before {
+            background: linear-gradient(90deg, #dc3545, #e74c3c);
+        }
+
+        .machine-card.maintenance {
+            background: linear-gradient(135deg, #ffffff 0%, #fff5f5 100%);
+            border-left: 4px solid #dc3545;
+        }
+
+        @keyframes pulse {
+            0% { 
+                box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+                transform: scale(1);
+            }
+            50% { 
+                box-shadow: 0 8px 25px rgba(255, 193, 7, 0.3);
+                transform: scale(1.02);
+            }
+            100% { 
+                box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+                transform: scale(1);
+            }
+        }
+
+        .machine-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .machine-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .machine-status {
+            padding: 0.4rem 1rem;
+            border-radius: 25px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .machine-status.available {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .machine-status.in-use {
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .machine-status.maintenance {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .machine-info {
+            margin: 1rem 0;
+        }
+
+        .machine-type {
+            font-size: 1rem;
+            color: #6c757d;
+            margin-bottom: 0.8rem;
+            font-weight: 500;
+        }
+
+        .time-display {
+            background: linear-gradient(135deg, #e0f7f7, #b3ecec);
+            padding: 0.8rem 1.2rem;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #037373;
+            text-align: center;
+            border: 1px solid #049393;
+            margin: 0.5rem 0;
+        }
+
+        .machine-controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.8rem;
+            margin-top: 1.5rem;
+        }
+
+        /* Pet Machine Styles */
+        .machine-card.pet-machine {
+            border: 2px solid #049393;
+            background: linear-gradient(135deg, #f8fdfd 0%, #e0f7f7 100%);
+        }
+
+        .machine-card.pet-machine::before {
+            background: linear-gradient(90deg, #049393, #037373);
+            height: 6px;
+        }
+
+        .machine-card.pet-machine .machine-title {
+            color: #037373;
+        }
+
+        .pet-indicator {
+            background: linear-gradient(135deg, #e0f7f7, #b3ecec);
+            color: #037373;
+            padding: 0.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+            margin: 0.5rem 0;
+            border: 1px solid #049393;
+        }
+
+        .machine-card.pet-machine.available {
+            background: linear-gradient(135deg, #f8fdfd 0%, #e0f7f7 100%);
+            border-left: 4px solid #049393;
+        }
+
+        .machine-card.pet-machine.in-use {
+            background: linear-gradient(135deg, #f8fdfd 0%, #e0f7f7 100%);
+            border-left: 4px solid #037373;
+        }
+
+        .btn {
+            padding: 0.8rem 1rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            border: 1px solid #20c997;
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white;
+            border: 1px solid #c82333;
+        }
+
+        .btn-maintenance {
+            background: linear-gradient(135deg, #ffc107, #e0a800);
+            color: #212529;
+            border: 1px solid #e0a800;
+        }
+
+        .btn-available {
+            background: linear-gradient(135deg, #17a2b8, #138496);
+            color: white;
+            border: 1px solid #138496;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            background: #6c757d;
+            color: #fff;
+        }
+
+        .no-machines {
+            text-align: center;
+            color: #6c757d;
+            font-style: italic;
+            padding: 3rem 2rem;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            margin: 1rem 0;
+            border: 2px dashed #dee2e6;
+        }
+
+        .machine-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .machine-name {
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .machine-status {
+            padding: 0.3rem 0.8rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .machine-status.available {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .machine-status.in-use {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .machine-status.maintenance {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .machine-controls {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .btn-start {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-stop {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-maintenance {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .btn-available {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .time-display {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            color: #495057;
+            margin: 0.5rem 0;
+        }
+
+        .logs {
+            background: linear-gradient(135deg, #049393, #037373);
+            color: #ecf0f1;
+            padding: 1.5rem;
+            border-radius: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+            border: none;
+        }
+
+        .logs::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #049393, #037373);
+            border-radius: 15px 15px 0 0;
+        }
+
+        .log-entry {
+            padding: 0.8rem 1rem;
+            margin-bottom: 0.8rem;
+            background: rgba(52, 73, 94, 0.8);
+            border-left: 4px solid #049393;
+            border-radius: 8px;
+            color: #ecf0f1;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(52, 152, 219, 0.3);
+        }
+
+        .log-entry:hover {
+            background: rgba(52, 73, 94, 1);
+            border-left-color: #2ecc71;
+            transform: translateX(5px);
+        }
+
+        .log-entry:last-child {
+            margin-bottom: 0;
+        }
+
+        .timestamp {
+            color: #95a5a6;
+            font-weight: bold;
+        }
+
+        /* Scrollbar personalizado para logs */
+        .logs::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .logs::-webkit-scrollbar-track {
+            background: rgba(52, 73, 94, 0.3);
+            border-radius: 4px;
+        }
+
+        .logs::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #049393, #037373);
+            border-radius: 4px;
+        }
+
+        .logs::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #037373, #049393);
+        }
+
+        @media (max-width: 768px) {
+            .machines-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .machine-controls {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏪 Simulador Punto de Venta</h1>
+            <p>Control de Lavadoras y Secadoras - Agua y Jabón</p>
+            <div class="status-indicator disconnected" id="connectionStatus">
+                🔴 Desconectado del servidor
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="machine-section">
+                <h3>🏪 Máquinas Disponibles</h3>
+                <div class="machines-grid" id="machines-container"></div>
+            </div>
+
+            <div class="logs">
+                <h3>📋 Registro de Actividad</h3>
+                <div id="logs">
+                    <div class="log-entry">
+                        <span class="timestamp">[Iniciando...]</span> Simulador de punto de venta cargado
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class POSSimulator {
+            constructor() {
+                this.serverUrl = 'http://localhost:3000';
+                this.machines = {};
+                this.eventSource = null;
+                this.reconnectAttempts = 0;
+                this.maxReconnectAttempts = 5;
+                this.init();
+            }
+
+            init() {
+                this.log('🚀 Iniciando simulador POS...');
+                
+                // Configurar máquinas iniciales
+                this.setupMachines();
+                
+                // Configurar listeners primero
+                this.setupEventListeners();
+                
+                // Conectar al servidor (esto cargará el estado inicial)
+                this.connectToServer();
+                
+                // Configurar sincronización periódica
+                this.setupPeriodicSync();
+                
+                this.log('✅ Simulador POS iniciado');
+            }
+
+            setupEventListeners() {
+                // Configurar listeners para eventos del DOM si es necesario
+                this.log('📡 Configurando event listeners...');
+            }
+
+            setupPeriodicSync() {
+                // Sincronizar estado cada 30 segundos
+                setInterval(() => {
+                    if (this.eventSource && this.eventSource.readyState === EventSource.OPEN) {
+                        this.syncWithServer();
+                    }
+                }, 30000);
+            }
+
+            async syncWithServer() {
+                try {
+                    this.log('🔄 Sincronizando con servidor...');
+                    const response = await fetch(`${this.serverUrl}/api/machines`);
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        const oldCount = Object.keys(this.machines).length;
+                        this.machines = { ...data.data };
+                        this.renderMachines();
+                        
+                        const newCount = Object.keys(this.machines).length;
+                        this.log(`✅ Sincronización completa: ${newCount} máquinas (antes: ${oldCount})`);
+                    }
+                } catch (error) {
+                    this.log(`❌ Error en sincronización: ${error.message}`);
+                }
+            }
+
+            setupMachines() {
+                // Configuración inicial de máquinas
+                const washers = ['lavadora-1', 'lavadora-2', 'lavadora-3', 'lavadora-4', 'lavadora-5', 'lavadora-6'];
+                const dryers = ['secadora-1', 'secadora-2', 'secadora-3', 'secadora-4'];
+                const petWashers = ['lavadora-mascotas-1'];
+            const petDryers = ['secadora-mascotas-1'];
+                
+                [...washers, ...dryers, ...petWashers, ...petDryers].forEach(machineId => {
+                    this.machines[machineId] = {
+                        status: 'available',
+                        timeLeft: 0,
+                        type: machineId.includes('lavadora') ? 'washer' : 'dryer',
+                        isPet: machineId.includes('mascotas')
+                    };
+                });
+            }
+
+            connectToServer() {
+                try {
+                    this.log('🔌 Intentando conectar al servidor...');
+                    
+                    // Cerrar conexión existente si existe
+                    if (this.eventSource) {
+                        this.eventSource.close();
+                        this.eventSource = null;
+                    }
+                    
+                    // Crear nueva conexión SSE
+                    this.eventSource = new EventSource(`${this.serverUrl}/api/machines/stream`);
+                    
+                    this.eventSource.onopen = () => {
+                        this.log('✅ Conectado al servidor exitosamente');
+                        this.updateConnectionStatus(true);
+                        this.reconnectAttempts = 0;
+                        
+                        // Solicitar estado inicial
+                        this.loadInitialState();
+                    };
+                    
+                    this.eventSource.onmessage = (event) => {
+                        try {
+                            const data = JSON.parse(event.data);
+                            this.log(`📨 Mensaje recibido: ${data.type}`);
+                            this.handleServerMessage(data);
+                        } catch (error) {
+                            this.log(`❌ Error procesando mensaje: ${error.message}`);
+                        }
+                    };
+                    
+                    this.eventSource.onerror = (error) => {
+                        this.log('❌ Error de conexión SSE');
+                        this.updateConnectionStatus(false);
+                        this.handleConnectionError();
+                    };
+                    
+                } catch (error) {
+                    this.log(`❌ Error conectando: ${error.message}`);
+                    this.handleConnectionError();
+                }
+            }
+
+            async loadInitialState() {
+                try {
+                    this.log('📊 Cargando estado inicial...');
+                    const response = await fetch(`${this.serverUrl}/api/machines`);
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        this.machines = { ...this.machines, ...data.data };
+                        this.renderMachines();
+                        this.log('✅ Estado inicial cargado');
+                    }
+                } catch (error) {
+                    this.log(`❌ Error cargando estado inicial: ${error.message}`);
+                }
+            }
+
+            handleServerMessage(data) {
+                this.log(`🔍 Procesando mensaje tipo: ${data.type}`);
+                
+                switch (data.type) {
+                    case 'machine-update':
+                        if (data.machineId && data.status) {
+                            // Actualizar estado de la máquina
+                            this.machines[data.machineId] = {
+                                ...this.machines[data.machineId],
+                                ...data.status
+                            };
+                            
+                            // Forzar re-renderizado
+                            this.renderMachines();
+                            
+                            const statusText = data.status && data.status.status ? data.status.status : 'unknown';
+                            this.log(`🔄 Máquina ${data.machineId} actualizada: ${statusText}`);
+                            this.log(`📊 Estado actual: ${JSON.stringify(this.machines[data.machineId])}`);
+                        } else {
+                            this.log(`⚠️ Datos incompletos en machine-update: ${JSON.stringify(data)}`);
+                        }
+                        break;
+                    
+                    case 'machines-state':
+                        if (data.machines) {
+                            this.machines = { ...data.machines };
+                            this.renderMachines();
+                            this.log('📊 Estado completo recibido y aplicado');
+                            this.log(`📋 Máquinas actuales: ${Object.keys(this.machines).length}`);
+                        } else {
+                            this.log(`⚠️ No se encontraron máquinas en machines-state`);
+                        }
+                        break;
+                    
+                    case 'cycle-started':
+                        if (data.machineId && data.status) {
+                            this.machines[data.machineId] = {
+                                ...this.machines[data.machineId],
+                                ...data.status
+                            };
+                            this.renderMachines();
+                            this.log(`🚀 Ciclo iniciado en ${data.machineId}`);
+                        }
+                        break;
+                    
+                    case 'cycle-completed':
+                        if (data.machineId && data.status) {
+                            this.machines[data.machineId] = {
+                                ...this.machines[data.machineId],
+                                ...data.status
+                            };
+                            this.renderMachines();
+                            this.log(`✅ Ciclo completado en ${data.machineId}`);
+                        }
+                        break;
+                    
+                    case 'connected':
+                    case 'full-state':
+                        this.machines = { ...this.machines, ...data.data };
+                        this.renderMachines();
+                        this.log('📊 Estado sincronizado con el servidor');
+                        break;
+                    
+                    default:
+                        this.log(`⚠️ Tipo de mensaje desconocido: ${data.type}`);
+                        this.log(`📄 Datos completos: ${JSON.stringify(data)}`);
+                }
+            }
+
+            handleConnectionError() {
+                this.updateConnectionStatus(false);
+                
+                if (this.reconnectAttempts < this.maxReconnectAttempts) {
+                    this.reconnectAttempts++;
+                    const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 10000);
+                    
+                    this.log(`🔄 Reintentando en ${delay/1000}s (${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+                    
+                    setTimeout(() => {
+                        this.connectToServer();
+                    }, delay);
+                } else {
+                    this.log('❌ Máximo de reintentos alcanzado. Modo offline.');
+                }
+            }
+
+            updateConnectionStatus(connected) {
+                const statusElement = document.getElementById('connectionStatus');
+                if (connected) {
+                    statusElement.className = 'status-indicator connected';
+                    statusElement.textContent = '🟢 Conectado al servidor';
+                } else {
+                    statusElement.className = 'status-indicator disconnected';
+                    statusElement.textContent = '🔴 Desconectado del servidor';
+                }
+            }
+
+            renderMachines() {
+                const machinesContainer = document.getElementById('machines-container');
+                
+                if (!machinesContainer) {
+                    this.log('❌ No se encontró el contenedor de máquinas');
+                    return;
+                }
+                
+                // Limpiar contenedor
+                machinesContainer.innerHTML = '';
+                
+                // Verificar si hay máquinas
+                if (Object.keys(this.machines).length === 0) {
+                    machinesContainer.innerHTML = '<div class="no-machines">No hay máquinas disponibles</div>';
+                    this.log('⚠️ No hay máquinas para renderizar');
+                    return;
+                }
+                
+                // Renderizar cada máquina en un solo contenedor
+                Object.keys(this.machines).forEach(machineId => {
+                    try {
+                        const machine = this.machines[machineId];
+                        machinesContainer.appendChild(this.createMachineCard(machineId, machine));
+                        this.log(`✅ Máquina ${machineId} renderizada: ${machine.status}`);
+                    } catch (error) {
+                        this.log(`❌ Error renderizando máquina ${machineId}: ${error.message}`);
+                    }
+                });
+                
+                this.log(`🎨 Renderizado completo: ${Object.keys(this.machines).length} máquinas`);
+            }
+
+            renderMachine(machineId) {
+                const existingCard = document.querySelector(`[data-machine="${machineId}"]`);
+                if (existingCard) {
+                    const machine = this.machines[machineId];
+                    const newCard = this.createMachineCard(machineId, machine);
+                    existingCard.parentNode.replaceChild(newCard, existingCard);
+                }
+            }
+
+            createMachineCard(machineId, machine) {
+                const card = document.createElement('div');
+                card.className = `machine-card ${machine.status} ${machine.isPet ? 'pet-machine' : ''}`;
+                card.setAttribute('data-machine', machineId);
+                
+                const statusText = this.getStatusText(machine.status);
+                const typeText = machine.type === 'washer' ? 'Lavadora' : 'Secadora';
+                const petText = machine.isPet ? ' para Mascotas' : '';
+                
+                // SVG para lavadoras
+                const washerSVG = `
+                    <svg width="40" height="40" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right: 8px;">
+                        <rect x="10" y="20" width="100" height="90" rx="8" fill="#f8f9fa" stroke="#049393" stroke-width="2"/>
+                        <rect x="15" y="25" width="90" height="15" rx="4" fill="#049393"/>
+                        <circle cx="60" cy="70" r="28" fill="#e8f4f8" stroke="#049393" stroke-width="3"/>
+                        <circle cx="60" cy="70" r="24" fill="#ffffff" stroke="#049393" stroke-width="1" opacity="0.8"/>
+                        <circle cx="60" cy="70" r="18" fill="none" stroke="#049393" stroke-width="1" stroke-dasharray="3,2"/>
+                        <circle cx="52" cy="62" r="1.5" fill="#049393" opacity="0.6"/>
+                        <circle cx="68" cy="62" r="1.5" fill="#049393" opacity="0.6"/>
+                        <circle cx="52" cy="78" r="1.5" fill="#049393" opacity="0.6"/>
+                        <circle cx="68" cy="78" r="1.5" fill="#049393" opacity="0.6"/>
+                        <rect x="85" y="68" width="8" height="4" rx="2" fill="#049393"/>
+                        <circle cx="25" cy="32" r="3" fill="#4caf50"/>
+                        <circle cx="35" cy="32" r="3" fill="#2196f3"/>
+                        <circle cx="45" cy="32" r="3" fill="#ff9800"/>
+                        <rect x="55" y="28" width="35" height="8" rx="2" fill="#263238"/>
+                        <rect x="57" y="30" width="31" height="4" rx="1" fill="#00bcd4"/>
+                        <rect x="15" y="45" width="12" height="8" rx="2" fill="#e0e0e0" stroke="#049393" stroke-width="1"/>
+                    </svg>
+                `;
+                
+                // SVG para secadoras
+                const dryerSVG = `
+                    <svg width="40" height="40" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right: 8px;">
+                        <rect x="10" y="20" width="100" height="90" rx="8" fill="#f0f0f0" stroke="#049393" stroke-width="2"/>
+                        <rect x="15" y="25" width="90" height="15" rx="4" fill="#049393"/>
+                        <rect x="30" y="50" width="60" height="50" rx="6" fill="#e8e8e8" stroke="#049393" stroke-width="2"/>
+                        <rect x="35" y="55" width="50" height="2" fill="#049393" opacity="0.7"/>
+                        <rect x="35" y="60" width="50" height="2" fill="#049393" opacity="0.7"/>
+                        <rect x="35" y="65" width="50" height="2" fill="#049393" opacity="0.7"/>
+                        <rect x="35" y="70" width="50" height="2" fill="#049393" opacity="0.7"/>
+                        <rect x="35" y="75" width="50" height="2" fill="#049393" opacity="0.7"/>
+                        <rect x="35" y="80" width="50" height="2" fill="#049393" opacity="0.7"/>
+                        <rect x="35" y="85" width="50" height="2" fill="#049393" opacity="0.7"/>
+                        <rect x="35" y="90" width="50" height="2" fill="#049393" opacity="0.7"/>
+                        <rect x="85" y="72" width="8" height="6" rx="3" fill="#049393"/>
+                        <circle cx="25" cy="32" r="3" fill="#ff5722"/>
+                        <circle cx="35" cy="32" r="3" fill="#ffc107"/>
+                        <circle cx="45" cy="32" r="3" fill="#4caf50"/>
+                        <rect x="55" y="28" width="35" height="8" rx="2" fill="#263238"/>
+                        <rect x="57" y="30" width="31" height="4" rx="1" fill="#ff6b35"/>
+                        <rect x="15" y="45" width="10" height="6" rx="2" fill="#d0d0d0" stroke="#049393" stroke-width="1"/>
+                    </svg>
+                `;
+                
+                const machineIcon = machine.type === 'washer' ? washerSVG : dryerSVG;
+                const petIcon = machine.isPet ? '🐾 ' : '';
+                
+                card.innerHTML = `
+                    <div class="machine-header">
+                        <h4 class="machine-title" style="display: flex; align-items: center;">
+                            ${machineIcon} ${petIcon}${machineId.replace('-', ' ').toUpperCase()}
+                        </h4>
+                        <div class="machine-status ${machine.status}">
+                            ${this.getStatusIcon(machine.status)} ${statusText}
+                        </div>
+                    </div>
+                    
+                    <div class="machine-info">
+                        <div class="machine-type">📱 ${typeText}${petText}</div>
+                        ${machine.isPet ? '<div class="pet-indicator">🐕 Especializada para mascotas</div>' : ''}
+                        <div class="time-display">
+                            ${machine.status === 'in-use' && machine.timeLeft > 0 ? 
+                                `⏱️ ${this.formatTime(machine.timeLeft)}` : 
+                                machine.status === 'maintenance' ? '🔧 En mantenimiento' : '✅ Disponible'
+                            }
+                        </div>
+                    </div>
+                    
+                    <div class="machine-controls">
+                        <button class="btn btn-start" onclick="posSimulator.updateMachineStatus('${machineId}', 'in-use', ${machine.type === 'washer' ? 2700 : 1800})" 
+                                ${machine.status !== 'available' ? 'disabled' : ''}>
+                            🚀 Iniciar
+                        </button>
+                        <button class="btn btn-stop" onclick="posSimulator.updateMachineStatus('${machineId}', 'available', 0)" 
+                                ${machine.status === 'available' ? 'disabled' : ''}>
+                            ⏹️ Detener
+                        </button>
+                        <button class="btn btn-maintenance" onclick="posSimulator.updateMachineStatus('${machineId}', 'maintenance', 0)" 
+                                ${machine.status === 'maintenance' ? 'disabled' : ''}>
+                            🔧 Mantenimiento
+                        </button>
+                        <button class="btn btn-available" onclick="posSimulator.updateMachineStatus('${machineId}', 'available', 0)" 
+                                ${machine.status === 'available' ? 'disabled' : ''}>
+                            ✅ Disponible
+                        </button>
+                    </div>
+                `;
+                
+                return card;
+            }
+
+            getStatusIcon(status) {
+                switch (status) {
+                    case 'available': return '✅';
+                    case 'in-use': return '🔄';
+                    case 'maintenance': return '🔧';
+                    default: return '❓';
+                }
+            }
+
+            async startMachine(machineId) {
+                try {
+                    this.log(`🚀 Iniciando ${machineId}...`);
+                    
+                    // Verificar que la máquina existe
+                    if (!this.machines[machineId]) {
+                        this.log(`❌ Máquina ${machineId} no encontrada`);
+                        return;
+                    }
+                    
+                    // Verificar estado actual
+                    const currentStatus = this.machines[machineId].status;
+                    if (currentStatus === 'in-use') {
+                        this.log(`⚠️ ${machineId} ya está en uso`);
+                        return;
+                    }
+                    
+                    const response = await fetch(`${this.serverUrl}/api/machines/${machineId}/start`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        this.log(`✅ ${machineId} iniciada exitosamente`);
+                        this.log(`📊 Respuesta del servidor: ${JSON.stringify(data)}`);
+                        
+                        // Actualizar estado local inmediatamente
+                        if (data.data) {
+                            this.machines[machineId] = {
+                                ...this.machines[machineId],
+                                ...data.data
+                            };
+                            this.renderMachines();
+                        }
+                    } else {
+                        this.log(`❌ Error iniciando ${machineId}: ${data.message || 'Error desconocido'}`);
+                    }
+                    
+                } catch (error) {
+                    this.log(`❌ Error de red iniciando ${machineId}: ${error.message}`);
+                }
+            }
+
+            async updateMachineStatus(machineId, status, timeLeft = 0) {
+                try {
+                    const response = await fetch(`${this.serverUrl}/api/machines/${machineId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            status: status,
+                            timeLeft: timeLeft
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        this.log(`✅ ${machineId} actualizada: ${this.getStatusText(status)}`);
+                    } else {
+                        this.log(`❌ Error actualizando ${machineId}: ${result.error}`);
+                    }
+                } catch (error) {
+                    this.log(`❌ Error de conexión: ${error.message}`);
+                }
+            }
+
+            getStatusText(status) {
+                const statusMap = {
+                    'available': 'Disponible',
+                    'in-use': 'En uso',
+                    'maintenance': 'Mantenimiento'
+                };
+                return statusMap[status] || status;
+            }
+
+            formatTime(seconds) {
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = seconds % 60;
+                return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+            }
+
+            log(message) {
+                const logsContainer = document.getElementById('logs');
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                logEntry.innerHTML = `<span class="timestamp">[${timestamp}]</span> ${message}`;
+                
+                logsContainer.appendChild(logEntry);
+                logsContainer.scrollTop = logsContainer.scrollHeight;
+                
+                // Limitar a 50 entradas de log
+                const entries = logsContainer.querySelectorAll('.log-entry');
+                if (entries.length > 50) {
+                    logsContainer.removeChild(entries[0]);
+                }
+            }
+
+            disconnect() {
+                if (this.eventSource) {
+                    this.eventSource.close();
+                    this.eventSource = null;
+                    this.log('🔌 Desconectado del servidor');
+                }
+            }
+        }
+
+        // Inicializar el simulador
+        const posSimulator = new POSSimulator();
+        
+        // Cleanup al cerrar la página
+        window.addEventListener('beforeunload', () => {
+            posSimulator.disconnect();
+        });
+    </script>
+</body>
+</html>
